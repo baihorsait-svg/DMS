@@ -1,0 +1,13 @@
+DOCUMENT MANAGEMENT - pagina web con ricerca e visualizzazione PDF
+
+USO
+- Doppio clic su index.html: funziona subito; i PDF si aprono col visualizzatore integrato del browser.
+- Oppure avvia.bat (Windows) / avvia.sh (Mac/Linux): serve Python; usa il visualizzatore con zoom e pagine.
+
+I TUOI PDF
+1. Copia i PDF nella cartella pdf/
+2. Apri documents.js e aggiungi una riga per ogni documento:
+   ["ID","ID_PADRE","Descrizione","Tipo","Stato","Utente","nomefile.pdf"],
+   (per una cartella/gruppo metti null al posto del nome file)
+3. In SIZES aggiungi la dimensione in byte (opzionale, solo per la colonna Size).
+I PDF inclusi sono esempi con dati inventati.
