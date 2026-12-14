@@ -70,7 +70,7 @@ select.in{appearance:auto}
   <button class="lnk" data-demo="Create copy (demo)">&#10064; Create copy</button>
   <button class="lnk" data-demo="Create new version (demo)">&#10133; Create new version</button></div>
  <div class="wrap"><table>
-  <colgroup><col style="width:25%"><col style="width:8%"><col style="width:6%"><col style="width:10%"><col style="width:9%"><col style="width:9%"><col style="width:5%"><col style="width:5%"><col style="width:12%"><col style="width:11%"></colgroup>
+  <colgroup><col style="width:24%"><col style="width:7%"><col style="width:6%"><col style="width:11%"><col style="width:9%"><col style="width:9%"><col style="width:4%"><col style="width:7%"><col style="width:12%"><col style="width:11%"></colgroup>
   <thead><tr><th>Description</th><th>Size</th><th>Material</th><th>Document Type</th><th>Document</th><th>Document Status</th><th>Ver.</th><th>Part</th><th>User</th><th>Valid From</th></tr></thead>
   <tbody id="tb"></tbody></table></div>
 </div>
@@ -117,17 +117,27 @@ const $=id=>document.getElementById(id);
 let results=null,open=new Set(),selRow=null;
 const fmtSize=b=>b?(b<1?(b*1024).toLocaleString('it-IT',{minimumFractionDigits:1,maximumFractionDigits:1})+" KB":b.toLocaleString('it-IT',{minimumFractionDigits:3,maximumFractionDigits:3})+" MB"):"";
 function pd(s){const[a,b,c]=s.split('/');return new Date(+c,+b-1,+a)}
+/* Ricerca testuale: con * (qualsiasi sequenza) o ? (un carattere) il valore deve corrispondere per intero,
+   come nel sistema originale; senza jolly basta che il testo sia contenuto. Maiuscole e minuscole non contano. */
+function has(v,q){
+  if(!q)return true;
+  v=String(v);
+  if(/[*?]/.test(q))return new RegExp('^'+q.replace(/[.+^${}()|[\]\\]/g,'\\$&').replace(/\*/g,'.*').replace(/\?/g,'.')+'$','i').test(v);
+  return v.toLowerCase().includes(q.toLowerCase());
+}
+/* Part = codice del progetto (es. 504501), preso dalla descrizione del documento di primo livello */
+function partOf(x){const r=D.find(y=>y.id===rootOf(x))||{};const m=/^\s*(\d+)/.exec(r.d||'');return m?m[1]:''}
 function match(x){
-  const g=id=>$(id).value.trim().toLowerCase(),has=(v,q)=>!q||String(v).toLowerCase().includes(q);
+  const g=id=>$(id).value.trim();
   const q=g('qs');
-  if(q&&![x.d,x.n,x.t,x.u,x.s,x.f||''].some(v=>String(v).toLowerCase().includes(q)))return false;
+  if(q&&![x.d,x.n,x.t,x.u,x.s,x.f||'',partOf(x)].some(v=>has(v,q)))return false;
   if(!has(x.n,g('f_doc'))||!has(x.d,g('f_desc'))||!has(x.u,g('f_user'))||!has(x.f||'',g('f_file')))return false;
   if($('f_type').value&&x.t!==$('f_type').value)return false;
   if($('f_status').value&&x.s!==$('f_status').value)return false;
-  if(g('f_ver')&&!"00".includes(g('f_ver')))return false;
-  if(g('f_part')&&!"000".includes(g('f_part')))return false;
-  const ln=g('f_line');if(ln&&!(x.d+' '+(D.find(y=>y.id===rootOf(x))||{}).d).toLowerCase().includes(ln))return false;
-  const k=g('f_key');if(k&&!rootOf(x).startsWith(k)&&!(((D.find(y=>y.id===rootOf(x))||{}).d)||'').includes(k))return false;
+  if(!has('00',g('f_ver')))return false;
+  if(!has(partOf(x),g('f_part')))return false;
+  const ln=g('f_line');if(ln&&!(has(x.d,ln)||has((D.find(y=>y.id===rootOf(x))||{}).d||'',ln)))return false;
+  const k=g('f_key');if(k&&!(has(rootOf(x),k)||has(partOf(x),k)||has((D.find(y=>y.id===rootOf(x))||{}).d||'',k)))return false;
   const dr=g('f_date');if(dr){const m=dr.match(/(\d\d\/\d\d\/\d{4})\s*-?\s*(\d\d\/\d\d\/\d{4})?/);if(m){if(!x.date)return false;const t=pd(x.date),a=pd(m[1]),b=pd(m[2]||m[1]);if(t<a||t>b)return false}}
   return true;
 }
@@ -140,8 +150,6 @@ function runSearch(){
     const hit=D.filter(match).map(x=>x.id);
     const keep=new Set();
     hit.forEach(id=>{let x=D.find(y=>y.id===id);keep.add(x.id);while(x.p){x=D.find(y=>y.id===x.p);keep.add(x.id)}});
-    // hits on a generic doc show its descendants
-    hit.forEach(id=>{(function add(i){kids(i).forEach(k=>{keep.add(k.id);add(k.id)})})(id)});
     results=new Set([...keep].slice(0,lim));
     open=new Set(D.filter(x=>keep.has(x.id)&&kids(x.id).length).map(x=>x.id));
   }
@@ -172,12 +180,12 @@ function render(){
   function addRow(x,lv,hasK){
     const tr=document.createElement('tr');tr.className='d';
     const tg=hasK?`<span class="tg" data-id="${x.id}">${open.has(x.id)?'▾':'▸'}</span>`:'<span class="tg"></span>';
-    tr.innerHTML=`<td style="padding-left:${10+lv*17}px">${tg}${x.f&&!x.p?'':''}${icon({f:null})}${esc(x.d)}</td><td></td><td></td><td>${esc(x.t)}</td><td>${x.n}</td><td>${esc(x.s)}</td><td>00</td><td>000</td><td>${esc(x.u)}</td><td>${esc(x.date)}</td>`;
+    tr.innerHTML=`<td style="padding-left:${10+lv*17}px">${tg}${x.f&&!x.p?'':''}${icon({f:null})}${esc(x.d)}</td><td></td><td></td><td>${esc(x.t)}</td><td>${x.n}</td><td>${esc(x.s)}</td><td>00</td><td>${partOf(x)}</td><td>${esc(x.u)}</td><td>${esc(x.date)}</td>`;
     tb.appendChild(tr);
   }
   function addFile(x,lv){
     const tr=document.createElement('tr');tr.className='f';tr.dataset.f=x.f;
-    tr.innerHTML=`<td style="padding-left:${10+lv*17}px"><span class="tg"></span>${icon({f:1})}${esc(x.f)}</td><td>${fmtSize(x.size)}</td><td></td><td>${esc(x.t)}</td><td>${x.n}</td><td></td><td>00</td><td>000</td><td>${esc(x.u)}</td><td></td>`;
+    tr.innerHTML=`<td style="padding-left:${10+lv*17}px"><span class="tg"></span>${icon({f:1})}${esc(x.f)}</td><td>${fmtSize(x.size)}</td><td></td><td>${esc(x.t)}</td><td>${x.n}</td><td></td><td>00</td><td>${partOf(x)}</td><td>${esc(x.u)}</td><td></td>`;
     tr.title='Clic per aprire il PDF';tb.appendChild(tr);
   }
 }

@@ -11,3 +11,15 @@ I TUOI PDF
    (per una cartella/gruppo metti null al posto del nome file)
 3. In SIZES aggiungi la dimensione in byte (opzionale, solo per la colonna Size).
 I PDF inclusi sono esempi con dati inventati.
+
+RICERCA CON JOLLY (novita')
+- * = qualsiasi sequenza di caratteri, ? = un solo carattere. Con un jolly il valore deve
+  corrispondere per intero (es. *504501 = finisce con 504501, 5045* = inizia con 5045,
+  *ATS8* = contiene ATS8). Senza jolly basta che il testo sia contenuto.
+- Non distingue maiuscole e minuscole. Vale per Document, Original File Name, Part,
+  Version, Description, User e per la Ricerca rapida.
+- Part e' ora il codice del progetto (504501, 504502), preso dalla descrizione del documento
+  di primo livello: cercare Part = *504501 mostra tutto il progetto Linea Box ATS8.
+- Il risultato mostra solo i documenti trovati, con le cartelle sopra di loro (per vedere dove
+  stanno). I documenti sotto una cartella trovata non compaiono se non corrispondono alla ricerca.
+- Lab/Office non ha dati: qualsiasi valore non da' risultati.
